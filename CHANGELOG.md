@@ -1,0 +1,10 @@
+# Changelog
+
+## Unreleased
+
+- Overview, jump key and floating panel across all sessions and hosts.
+- `agent_new` starts Claude Code on a task in its own worktree, locally or on another host.
+- `agent_handoff` continues a pane's work in a new agent.
+- `agent_supervisor` answers agents' simple questions, dry run by default.
+- `agent-wait.lua` waits for a pane to settle, with an exit code per outcome.
+- `agent-watch.lua` posts desktop notifications on macOS and Linux; `install.sh` runs one per server.
