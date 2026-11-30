@@ -70,4 +70,23 @@ eq("reply empty answer escalates", (lib.parse_supervisor_reply("ANSWER:   ")), "
 eq("reply prose escalates", (lib.parse_supervisor_reply("Sure, I think 2")), "escalate")
 eq("reply nil escalates", (lib.parse_supervisor_reply(nil)), "escalate")
 
+-- project_label: the repository's folder and the path inside it, else the folder.
+eq("label repo root", lib.project_label("/u/me/code/shipline", "/u/me", "/u/me/code/shipline", ""), "shipline")
+eq("label inside repo", lib.project_label("/u/me/code/shipline/apps/web", "/u/me", "/u/me/code/shipline", "apps/web/"), "shipline/apps/web")
+eq("label outside a repo", lib.project_label("/u/me/Downloads", "/u/me", nil, nil), "Downloads")
+eq("label trailing slash", lib.project_label("/u/me/My Dir/", "/u/me", nil, nil), "My Dir")
+eq("label home", lib.project_label("/u/me", "/u/me", nil, nil), "~")
+eq("label root", lib.project_label("/", "/u/me", nil, nil), "/")
+
+-- is_default_window_label: only the name Rex makes from the window's ID.
+eq("default window label", lib.is_default_window_label("Window 89abcdef"), true)
+eq("named window", lib.is_default_window_label("Hetzner"), false)
+eq("named like a default", lib.is_default_window_label("Window shopping"), false)
+
+-- is_shell
+eq("shell", lib.is_shell("zsh"), true)
+eq("login shell", lib.is_shell("-bash"), true)
+eq("program is not a shell", lib.is_shell("2.1.332"), false)
+eq("no name is not a shell", lib.is_shell(nil), false)
+
 rex.stop(failures == 0 and 0 or 1)

@@ -247,4 +247,40 @@ function M.pane_dir(host, session_id, block_id)
   return nil
 end
 
+local SHELLS = {}
+for _, name in ipairs({ "sh", "bash", "zsh", "fish", "dash", "ksh", "csh", "tcsh", "nu", "elvish", "xonsh", "pwsh" }) do
+  SHELLS[name] = true
+end
+
+--- Whether a process name, as `process` and `title` report it, is a shell.
+--- A login shell's name starts with a dash.
+function M.is_shell(name)
+  return name ~= nil and SHELLS[(name:gsub("^%-", ""))] == true
+end
+
+--- Whether a window label is the one Rex makes from the window's ID, such as
+--- "Window 89abcdef", which the app replaces with the program and its path.
+function M.is_default_window_label(label)
+  return label:match("^Window %x%x%x%x%x%x%x%x$") ~= nil
+end
+
+--- The name to show for directory `dir`: the repository's folder and the
+--- path inside it ("shipline/apps/web"), or the folder's own name outside a
+--- repository. `top` and `prefix` are what
+--- `git rev-parse --show-toplevel --show-prefix` prints there, nil outside a
+--- repository.
+function M.project_label(dir, home, top, prefix)
+  local function base(path)
+    return path:match("([^/]+)/*$") or "/"
+  end
+  if top ~= nil then
+    local inside = (prefix or ""):gsub("/+$", "")
+    return inside == "" and base(top) or (base(top) .. "/" .. inside)
+  end
+  if dir == home then
+    return "~"
+  end
+  return base(dir)
+end
+
 return M

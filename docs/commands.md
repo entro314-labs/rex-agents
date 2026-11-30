@@ -102,3 +102,36 @@ state at most once every 5 seconds. `install.sh` runs one per server:
 | --- | --- | --- |
 | macOS | LaunchAgents `local.rex-agent-watch[.HOST]` | `~/Library/Logs/rex-agent-watch[.HOST].log` |
 | Linux | systemd user units `rex-agent-watch[.HOST].service` | `journalctl --user -u UNIT` |
+
+## `scripts/tab-labels.lua`
+
+```sh
+rex --autostart=false do --all ~/.config/rex/scripts/tab-labels.lua [dry=true]
+```
+
+Rex shows an unnamed shell tab as the program and its directory, and the sidebar
+cuts a long path off before the folder name. This labels the tab with the project
+instead, and prints each change. `dry=true` only prints.
+
+| Where the shell is | Label |
+| --- | --- |
+| The root of a git repository | The repository's folder, `shipline` |
+| Inside a repository | The folder and the path inside it, `shipline/apps/web` |
+| Outside a repository | The directory's own name, or `~` for the home directory |
+
+- A tab you named, or one another script named, is never touched. Remove the
+  name and the tab is labelled again.
+- While the foreground program shows a title of its own, as Claude Code and
+  editors do, the label is removed so Rex shows that title.
+- In a tab with several panes the focused pane decides, from that pane's next
+  directory, program or title change.
+- A repository inside a folder that isn't one is named for the repository:
+  `frontend`, not `work/frontend`.
+
+git runs on the machine running the script, so run it against the local server
+only. `install.sh` does, as one service per machine:
+
+| Platform | Service | Log |
+| --- | --- | --- |
+| macOS | LaunchAgent `local.rex-tab-labels` | `~/Library/Logs/rex-tab-labels.log` |
+| Linux | systemd user unit `rex-tab-labels.service` | `journalctl --user -u rex-tab-labels` |

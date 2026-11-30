@@ -22,6 +22,7 @@ This is a community project, not affiliated with Superlogical or Anthropic.
 | `agent_supervisor` | Answers agents' simple questions and leaves the rest to you. Dry run by default. |
 | `agent-wait.lua` | Blocks until a pane stops working, with an exit code per outcome. |
 | `agent-watch.lua` | Posts desktop notifications when a pane needs you. |
+| `tab-labels.lua` | Names each shell tab after its project instead of its path. |
 
 ## Requirements
 
@@ -35,12 +36,12 @@ This is a community project, not affiliated with Superlogical or Anthropic.
 ```sh
 git clone <this repository> rex-agents
 cd rex-agents
-./install.sh              # --no-watch skips the notification services
+./install.sh              # --no-watch skips the background services
 ```
 
 The installer copies the files to `~/.config/rex/` (honoring `XDG_CONFIG_HOME`),
 adds `require("agents")` and two key bindings to `init.lua`, reloads the config,
-and starts the notification watchers. Run it on every machine you use, and again
+and starts the notification watchers and the tab labeller. Run it on every machine you use, and again
 after adding a host. To change the bindings, see [`init.example.lua`](init.example.lua).
 
 On macOS, notifications are sent by `osascript`. If none appear, allow

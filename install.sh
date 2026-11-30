@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
-# Installs rex-agents into Rex's config directory and sets up the
-# notification watcher: one background service per server (this one plus
-# each in `rex hosts`), as LaunchAgents on macOS and systemd user services
-# on Linux. Run it on every machine, after adding your hosts; run it again
-# after `rex hosts add` to watch the new host.
+# Installs rex-agents into Rex's config directory and sets up its background
+# services, as LaunchAgents on macOS and systemd user services on Linux: the
+# notification watcher, one per server (this one plus each in `rex hosts`),
+# and the tab labeller for this server. Run it on every machine, after adding
+# your hosts; run it again after `rex hosts add` to watch the new host.
 #
 #   ./install.sh              install everything
-#   ./install.sh --no-watch   skip the watcher services
+#   ./install.sh --no-watch   skip the services
 set -euo pipefail
 
 SRC=$(cd "$(dirname "$0")" && pwd)
@@ -34,11 +34,14 @@ fi
 
 [[ "${1:-}" == --no-watch ]] && exit 0
 
-install_mac() { # label-suffix, then the rex arguments that pick the server
-  local name=$1 label="local.rex-agent-watch$1" plist log server=""
-  shift
+# Both installers take the service's name, the script to run, its argument
+# ("" for none), then the rex arguments that pick the server.
+install_mac() {
+  local name=$1 script=$2 label="local.$1" plist log server="" arg=""
+  if [[ -n "$3" ]]; then arg="    <string>$3</string>"$'\n'; fi
+  shift 3
   plist="$HOME/Library/LaunchAgents/$label.plist"
-  log="$HOME/Library/Logs/rex-agent-watch$name.log"
+  log="$HOME/Library/Logs/$name.log"
   for a in "$@"; do server+="    <string>$a</string>"$'\n'; done
   mkdir -p "$HOME/Library/LaunchAgents" "$HOME/Library/Logs"
   cat >"$plist" <<PLIST
@@ -54,9 +57,8 @@ install_mac() { # label-suffix, then the rex arguments that pick the server
 $server    <string>--autostart=false</string>
     <string>do</string>
     <string>--all</string>
-    <string>$DEST/scripts/agent-watch.lua</string>
-    <string>host=${HOST_LABEL:-local}</string>
-  </array>
+    <string>$DEST/scripts/$script</string>
+$arg  </array>
   <key>RunAtLoad</key>
   <true/>
   <!-- rex do exits when the server stops or is unreachable; retry, not in a tight loop. -->
@@ -82,20 +84,20 @@ PLIST
     done
   fi
   launchctl bootstrap "gui/$(id -u)" "$plist"
-  echo "watcher running: $label (log: $log)"
+  echo "service running: $label (log: $log)"
 }
 
-install_linux() { # label-suffix, then the rex arguments that pick the server
-  local name=$1 unit="rex-agent-watch$1.service" dir="${XDG_CONFIG_HOME:-$HOME/.config}/systemd/user"
-  shift
+install_linux() {
+  local name=$1 script=$2 arg=$3 unit="$1.service" dir="${XDG_CONFIG_HOME:-$HOME/.config}/systemd/user"
+  shift 3
   mkdir -p "$dir"
   cat >"$dir/$unit" <<UNIT
 [Unit]
-Description=Rex agent notifications (${HOST_LABEL:-local})
+Description=Rex: $name
 After=rex.service
 
 [Service]
-ExecStart=$REX $* --autostart=false do --all $DEST/scripts/agent-watch.lua host=${HOST_LABEL:-local}
+ExecStart=$REX $* --autostart=false do --all $DEST/scripts/$script $arg
 # rex do exits when the server stops or is unreachable; retry, not in a tight loop.
 Restart=always
 RestartSec=30
@@ -106,16 +108,19 @@ UNIT
   systemctl --user daemon-reload
   systemctl --user enable --now "$unit" >/dev/null
   systemctl --user restart "$unit"
-  echo "watcher running: $unit (log: journalctl --user -u $unit)"
+  echo "service running: $unit (log: journalctl --user -u $unit)"
 }
 
 case "$(uname)" in
-  Darwin) install_watch=install_mac ;;
-  Linux) install_watch=install_linux ;;
-  *) echo "no watcher service for $(uname); run scripts/agent-watch.lua yourself"; exit 0 ;;
+  Darwin) install_service=install_mac ;;
+  Linux) install_service=install_linux ;;
+  *) echo "no services for $(uname); run scripts/agent-watch.lua and scripts/tab-labels.lua yourself"; exit 0 ;;
 esac
 
-HOST_LABEL=local "$install_watch" ""
+"$install_service" rex-agent-watch agent-watch.lua host=local
 while IFS= read -r label; do
-  HOST_LABEL=$label "$install_watch" ".$label" -S "$label"
+  "$install_service" "rex-agent-watch.$label" agent-watch.lua "host=$label" -S "$label"
 done < <("$REX" hosts --json | jq -r '.hosts[].host.label')
+# This server only: each machine labels its own tabs, because git has to run
+# where the directories are.
+"$install_service" rex-tab-labels tab-labels.lua ""
