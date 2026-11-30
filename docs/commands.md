@@ -125,6 +125,7 @@ instead, and prints each change. `dry=true` only prints.
   editors do, the label is removed so Rex shows that title.
 - In a tab with several panes the focused pane decides, from that pane's next
   directory, program or title change.
+- A floating panel never names the tab it is opened over.
 - A repository inside a folder that isn't one is named for the repository:
   `frontend`, not `work/frontend`.
 

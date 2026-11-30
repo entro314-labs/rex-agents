@@ -83,6 +83,14 @@ eq("default window label", lib.is_default_window_label("Window 89abcdef"), true)
 eq("named window", lib.is_default_window_label("Hetzner"), false)
 eq("named like a default", lib.is_default_window_label("Window shopping"), false)
 
+-- tab_pane: the focused tiled pane names the tab; a floating panel never does.
+local tiled = { kind = "tiled", blocks = { { block_id = "a" }, { block_id = "b" } } }
+local float = { kind = "floating", blocks = { { block_id = "f" } } }
+eq("tab pane is the focused tiled pane", lib.tab_pane({ focused_block_id = "b", layers = { tiled, float } }).block_id, "b")
+eq("tab pane unknown while a panel has focus over a split", lib.tab_pane({ focused_block_id = "f", layers = { tiled, float } }), nil)
+eq("tab pane is the only tiled pane under a focused panel", lib.tab_pane({ focused_block_id = "f", layers = { { kind = "tiled", blocks = { { block_id = "a" } } }, float } }).block_id, "a")
+eq("tab pane without a tiled layer", lib.tab_pane({ focused_block_id = "f", layers = { float } }), nil)
+
 -- is_shell
 eq("shell", lib.is_shell("zsh"), true)
 eq("login shell", lib.is_shell("-bash"), true)

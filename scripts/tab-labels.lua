@@ -14,6 +14,7 @@
 --     and editors do, the label is removed so Rex shows that title.
 --   - In a tab with several panes the focused pane decides. The label
 --     follows it at that pane's next directory, program or title change.
+--   - A floating panel never names the tab it is opened over.
 --
 -- Run it against the local server only: git runs on the machine running the
 -- script, so another host's directories can't be resolved. install.sh starts
@@ -55,14 +56,15 @@ local function wanted(session_id, block_id)
   return dir and project(dir) or ""
 end
 
---- Brings the label of the tab that `block_id` is the focused pane of up to
+--- Brings the label of the tab that `block_id` names (lib.tab_pane) up to
 --- date. `adopt` also takes over a label that already matches, which is how
 --- a restarted script recognizes the labels it set before.
 local function apply(session_id, block_id, adopt)
   lib.attach(nil, session_id)
   local view = lib.call(nil, "session.view", { session_id = session_id })
   for _, w in ipairs(view.windows or {}) do
-    if w.focused_block_id == block_id then
+    local pane = lib.tab_pane(w)
+    if pane ~= nil and pane.block_id == block_id then
       local label = wanted(session_id, block_id)
       local default = lib.is_default_window_label(w.label)
       if not default and ours[w.window_id] ~= w.label and not (adopt and w.label == label) then
@@ -97,15 +99,12 @@ for _, s in ipairs(lib.call(nil, "session.list", {}).sessions or {}) do
   lib.attach(nil, s.session_id)
   local view = lib.call(nil, "session.view", { session_id = s.session_id })
   for _, w in ipairs(view.windows or {}) do
-    for _, layer in ipairs(w.layers or {}) do
-      for _, b in ipairs(layer.blocks or {}) do
-        if b.block_id == w.focused_block_id and b.creator_name == lib.TERMINAL then
-          -- A tab can close between the listing and the calls; that must not end the script.
-          local ok, err = pcall(apply, s.session_id, b.block_id, true)
-          if not ok then
-            rex.log("error", "tab-labels: " .. tostring(err))
-          end
-        end
+    local pane = lib.tab_pane(w)
+    if pane ~= nil and pane.creator_name == lib.TERMINAL then
+      -- A tab can close between the listing and the calls; that must not end the script.
+      local ok, err = pcall(apply, s.session_id, pane.block_id, true)
+      if not ok then
+        rex.log("error", "tab-labels: " .. tostring(err))
       end
     end
   end

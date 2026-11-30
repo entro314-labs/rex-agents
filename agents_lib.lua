@@ -264,6 +264,24 @@ function M.is_default_window_label(label)
   return label:match("^Window %x%x%x%x%x%x%x%x$") ~= nil
 end
 
+--- The pane that names a tab, from a window of `session.view`: its focused
+--- pane, or its only tiled pane while a floating panel has the focus. nil
+--- when a panel has the focus over a split, where the pane can't be told.
+function M.tab_pane(window)
+  for _, layer in ipairs(window.layers or {}) do
+    if layer.kind == "tiled" then
+      local blocks = layer.blocks or {}
+      for _, b in ipairs(blocks) do
+        if b.block_id == window.focused_block_id then
+          return b
+        end
+      end
+      return #blocks == 1 and blocks[1] or nil
+    end
+  end
+  return nil
+end
+
 --- The name to show for directory `dir`: the repository's folder and the
 --- path inside it ("shipline/apps/web"), or the folder's own name outside a
 --- repository. `top` and `prefix` are what
