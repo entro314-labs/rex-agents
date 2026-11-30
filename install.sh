@@ -75,6 +75,11 @@ PLIST
   # expected failure, so check for it instead of ignoring every error.
   if launchctl print "gui/$(id -u)/$label" >/dev/null 2>&1; then
     launchctl bootout "gui/$(id -u)/$label"
+    # bootout returns before the service is gone, and bootstrap fails until it is.
+    for _ in {1..50}; do
+      launchctl print "gui/$(id -u)/$label" >/dev/null 2>&1 || break
+      sleep 0.1
+    done
   fi
   launchctl bootstrap "gui/$(id -u)" "$plist"
   echo "watcher running: $label (log: $log)"
