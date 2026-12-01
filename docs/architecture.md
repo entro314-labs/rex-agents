@@ -8,7 +8,6 @@
 | `agents_lib.lua` | Helpers shared by actions and scripts. |
 | `scripts/` | Long-running or cross-host code, run with `rex do`. |
 | `install.sh` | Copies files, edits `init.lua`, sets up watchers. |
-| `tests/` | Unit and live tests. |
 
 ## Status
 

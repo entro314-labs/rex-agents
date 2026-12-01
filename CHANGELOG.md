@@ -10,3 +10,4 @@
 - `agent-watch.lua` posts desktop notifications on macOS and Linux; `install.sh` runs one per server.
 - `install.sh` waits for a service to stop before starting it again; a second run could fail with `Bootstrap failed: 5` and leave the watcher off.
 - `tab-labels.lua` names each shell tab after its project instead of its path; `install.sh` runs it for the local server.
+- Removed the unit and smoke test scripts (`tests/`).

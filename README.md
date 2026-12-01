@@ -87,7 +87,7 @@ status working "Running tests"; npm test && status done "Tests passed" || status
 - [Supervisor](docs/supervisor.md): how it decides, its safeguards, going live
 - [Sharing sessions](docs/sharing.md): letting another person watch or steer
 - [Architecture](docs/architecture.md): how it works and why
-- [Contributing](CONTRIBUTING.md): running the tests
+- [Contributing](CONTRIBUTING.md): reporting problems and code style
 
 ## Limitations
 
